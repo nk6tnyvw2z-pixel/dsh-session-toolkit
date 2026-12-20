@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Session & plugin manager",
+    "description": "Two sidebar tools: move a session to Trash from its row menu (restorable) and permanently delete it only after an explicit confirmation, plus the plugin list organizer that reorders and collapses sidebar panels — applied instantly and remembered across restarts. All data stays on this machine.",
+    "detail": "docs/DETAIL.md"
+  }
+}

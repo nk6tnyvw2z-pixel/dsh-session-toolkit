@@ -1,0 +1,6 @@
+{
+  "package": "@jamesguooo/dsh-session-toolkit",
+  "displayName": "插件列表整理",
+  "module": "./src/plugin-list.ts",
+  "storage": "nk6tnyvw2z_pixel_plugin_list_layout"
+}

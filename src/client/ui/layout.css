@@ -1,0 +1,621 @@
+/**
+ * 清单行 / 行内动作 / 工作步骤开关的**本插件自造规则**（不在抄本对照表里）。
+ *
+ * 为什么不并进 `ui.css`：那份是照宿主 `dsh-client-ui-primitives` 明文逐字抄的对照表，
+ * `docs/development.md` 的界面保真复核门要求它与官方逐属性一致（差异只允许文件头列出的那几处）。
+ * 把自造规则混进去会把那次核对弄脏——同 `forms.css` 文件头给的理由。
+ *
+ * 为什么非要有个 CSS 文件：`trash-view.ts` 的 `ROW` 是 inline style，而 inline style 表达不了
+ * `:hover` / `:focus-within` / `prefers-reduced-motion`。动作列的低强调与提亮、分段开关的选中态
+ * 本身就是伪类。
+ *
+ * 配色只用宿主**公开** token（`--dsw-alias-*`）与本插件的 `--sd-*` 别名层（后者在 `ui.css` 顶部
+ * 定义、逐条退到公开 token）。**悬停一律走 `--sd-interactive-bg-hover`**（宿主交互悬停档，半透明叠色）：
+ * `bg-layer-1` / `bg-layer-2` 在浅色主题下与页面底色同值，拿它们做悬停等于没变色（2026-11-07 真机反馈）。
+ */
+
+/* 悬停档为什么是 `--sd-interactive-bg-hover`：判据住文件头注。
+   选中态的底色写在元素上（`ROW_SELECTED`），伪类打不过它，所以选中 + 悬停同时成立时
+   看到的是选中那一档，不会在鼠标经过时闪回浅色。
+   行与组头认的是 `session-list.tsx` 交出的**类名**，不是档位的 `data-*` 值：两档吃同一份规则，
+   少写一条就只会有一档变样——2026-11 那次归档档缺焦点环、缺提亮就是这么漂出来的。 */
+.sd-session-row:hover {
+  background: var(--sd-interactive-bg-hover);
+}
+
+/*
+ * 行内动作：两颗图标按钮**常驻**，默认低强调，悬停 / 键盘落到这一行 / 这一行被选中时提亮；
+ * 窄档（面板根 `.sd-narrow`）常亮——触屏没有 hover，点行即下钻，不能要求"先选中才出场"。
+ *
+ * 用 `opacity` 而不是 `visibility` 或 `display`：两颗按钮始终住在自己的 `gridcell` 里、
+ * 始终在可访问性树内（docs/ui-spec.md 状态④）。
+ */
+.sd-icon-btn {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  padding: 0;
+  border: none;
+  border-radius: var(--sd-radius-sm);
+  background: transparent;
+  color: var(--sd-label-tertiary);
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity 120ms ease-out, background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.sd-session-row:hover .sd-icon-btn,
+.sd-session-row:focus-within .sd-icon-btn,
+.sd-session-row[aria-selected='true'] .sd-icon-btn,
+.sd-narrow .sd-session-row .sd-icon-btn {
+  opacity: 1;
+}
+
+.sd-icon-btn:hover:not(:disabled) {
+  background: var(--sd-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
+
+.sd-icon-btn-danger:hover:not(:disabled) {
+  color: var(--dsw-alias-state-error-primary);
+}
+
+/* 禁用态要压过上一组的提亮（那一组是 0,3,0）：写入在飞时按钮不能看起来还能点。 */
+.sd-session-row .sd-icon-btn:disabled,
+.sd-narrow .sd-session-row .sd-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* 为什么不能依赖宿主焦点环 token：住 `ui.css` 的清单行注释。图标按钮没有裁切，环画在外侧一档。 */
+.sd-icon-btn:focus-visible {
+  outline: 1px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+/* 工具行的图标钮没有行级 hover 可依赖（基础 0.55 是给清单行「悬停提亮」的）：常亮。
+   多选按下态与 `.sd-seg button[aria-pressed='true']` 同一对 token；写在 `.sd-icon-btn:hover` 之后，
+   同等特异性按后写取胜——否则悬停时会被 hover 档抢回 label-primary。 */
+.sd-toolbar .sd-icon-btn { opacity: 1; }
+
+.sd-toolbar .sd-icon-btn[aria-pressed='true'] {
+  background: var(--sd-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-primary);
+}
+
+.sd-toolbar .sd-icon-btn[aria-pressed='true']:hover:not(:disabled) {
+  background: var(--sd-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-primary);
+}
+
+/* 禁用态压过「常亮」：例外帧里清单没有行时（工具行因多选态或检索词仍在场），被禁用的那颗开关
+   得看起来点不动（与旧文字钮同档；多选态下「退出多选」仍必须可点）。原生 disabled 按钮不吃
+   hover/focus ⇒ 此时 tooltip 不出现；名字仍由 `aria-label` 交给读屏。 */
+.sd-toolbar .sd-icon-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/*
+ * 工作步骤展示的分段开关（简洁 / 标准 / 详细 / 完全展开）。与工具栏按钮同族的几何；
+ * 选中态走宿主"紧按"那一档底色与品牌色。原生 `<select>` 与插件其余控件不是一套长相，
+ * 所以这里做成四段平铺。
+ */
+.sd-seg {
+  display: inline-flex;
+  flex: none;
+  border: 0.5px solid var(--dsw-alias-border-l2);
+  border-radius: var(--sd-radius-sm);
+  overflow: hidden;
+}
+
+.sd-seg button {
+  border: none;
+  background: transparent;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--sd-label-tertiary);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+.sd-seg button:hover {
+  background: var(--sd-interactive-bg-hover);
+  color: var(--dsw-alias-label-secondary);
+}
+
+.sd-seg button[aria-pressed='true'] {
+  background: var(--sd-button-ghost-active-fill);
+  color: var(--dsw-alias-brand-primary);
+  font-weight: 500;
+}
+
+/* `.sd-seg` 的 `overflow: hidden` 会裁掉外描边，环画在内侧一档；颜色与图标按钮同一枚品牌色。 */
+.sd-seg button:focus-visible {
+  outline: 1px solid var(--dsw-alias-brand-primary);
+  outline-offset: -1px;
+}
+
+/* 面板头两档（回收站 / 归档）用大号分段：与旧版 H1 同档（16px / 600 / 24px 行高），
+   两档同尺寸；计数退一档小号等宽数字，不跟着标题一起放大。 */
+.sd-seg-lg {
+  border-radius: var(--sd-radius-md);
+}
+
+.sd-seg-lg button {
+  padding: 4px 10px;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.sd-seg-lg button[aria-pressed='true'] {
+  font-weight: 600;
+}
+
+.sd-seg-lg .sd-seg-count {
+  margin-left: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 子会话段：摘要条与标题排徽标都是按钮，底色只能写在这里——内联底色会压过 `:hover`，
+   悬停就永远不可见（判据同文件头）。摘要条里的标签/计数取主色与品牌实心徽标，颜色走内联。
+   孩子导航行同一条判据：底色不内联，悬停才有反馈。 */
+[data-dsh-session-toolkit="session-subagents-toggle"],
+[data-dsh-session-toolkit="session-subagents-jump"],
+[data-dsh-session-toolkit="session-subagent-row"] {
+  background: transparent;
+}
+
+[data-dsh-session-toolkit="session-subagents-toggle"]:hover,
+[data-dsh-session-toolkit="session-subagents-jump"]:hover,
+[data-dsh-session-toolkit="session-subagent-row"]:hover {
+  background: var(--sd-interactive-bg-hover);
+}
+
+[data-dsh-session-toolkit="session-subagents-toggle"]:focus-visible,
+[data-dsh-session-toolkit="session-subagents-jump"]:focus-visible,
+[data-dsh-session-toolkit="session-subagent-row"]:focus-visible {
+  outline: 1px solid var(--dsw-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+/* 子会话导航行：标题是主要信息，取 primary；折叠头那套类已不套在导航行上
+   （chevron 只留给原地展开）。大小/时间仍由各自的 `BLOCK_META` 保持 tertiary。 */
+[data-dsh-session-toolkit="session-subagent-row"],
+[data-dsh-session-toolkit="session-subagent-row"]:hover {
+  color: var(--dsw-alias-label-primary);
+}
+
+/*
+ * 分组头的开合指示：与宿主工作区行同法（`Rows.module.css` 的 `.projectRow` 那一族）——
+ * 默认显示**官方文件夹图标**（展开=开盖 `IconFolderOpenRegular`、收起=闭盒 `IconFolderCloseRegular`）；
+ * 鼠标经过时文件夹隐去、换成**实心三角**并旋转 90°（150ms，宿主原文的时长）。
+ * 触屏没有 hover，文件夹本身就是开合状态；键盘用户的 aria-expanded 仍在按钮上。
+ */
+.sd-session-group-row .sd-group-chevron {
+  display: none;
+}
+
+@media (hover: hover) {
+  .sd-session-group-row:hover .sd-group-chevron {
+    display: inline-flex;
+  }
+
+  .sd-session-group-row:hover .sd-group-folder {
+    display: none;
+  }
+}
+
+.sd-group-arrow {
+  display: inline-flex;
+  transition: transform 150ms ease-in-out;
+}
+
+.sd-group-arrow-open {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-icon-btn,
+  .sd-seg button {
+    transition: none;
+  }
+
+  .sd-group-arrow {
+    transition: none;
+  }
+}
+
+/*
+ * 清单 / 详情两栏**无条件**预留滚动条槽：宿主 composer 在视图标签之间横移过 4px
+ * （滚动条占布局，两个分支量到的宽度不同），修法就是无条件预留；`DetailDocument` 也这么做。
+ * 判据：滚动条的出现/消失不许改变正文宽度（否则切换条目时整栏文字横向重排 5px）。
+ */
+.sd-stable-scroll {
+  scrollbar-gutter: stable;
+}
+
+/*
+ * 首次读数的骨架条：颜色走 `--sd-bg-skeleton`（私有 token 带公开兜底，见 `ui.css` 别名单），
+ * 脉冲与宿主 `DetailDocument` 的 `dsh-plugin-detail-skeleton` 同档（2s，reduced-motion 关）。
+ * 换条目不再走到这里（详情保持），所以这条动画只服务"真的没有上一条"的首次。
+ */
+.sd-skeleton-bar {
+  background: var(--sd-bg-skeleton);
+  animation: sd-skeleton-pulse 2s cubic-bezier(0.36, 0, 0.64, 1) infinite;
+}
+
+@keyframes sd-skeleton-pulse {
+  0% { opacity: 1; }
+  40% { opacity: 0.6; }
+  80%, 100% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-skeleton-bar {
+    animation: none;
+  }
+}
+
+/*
+ * 提问轨（ADR-0057）：贴详情正文栏右缘常驻，一句用户提问一格；不做列表、不做弹层，零开合。
+ *
+ * 水平位置与宽度**不在这里**：右缘是正文列宽的函数（`100% - DETAIL_TEXT_MAX_WIDTH`），由
+ * `detail-pane.tsx` 算好以行内 `right` 交给 `PromptRail`；轨宽是 `PromptRail` 的 `RAIL_WIDTH`
+ * （行内 `width`）——样式表里写死任何一份，都会与 `detail-pane.tsx` 的 `RAIL_GUTTER` / `DETAIL_INNER` 漂开。
+ * 这里只管竖直居中与叠放次序。
+ *
+ * 预览卡用 `--sd-elevation-prominent` + 边框浮在正文上；`pointer-events: none` 不挡点击。
+ */
+.sd-prompt-rail {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* 轨内自己滚：条数多时不把整页带着滚，也不留可见滚动条。 */
+.sd-prompt-rail-scroll {
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+  overflow-y: auto;
+  padding: 6px 0;
+  scrollbar-width: none;
+}
+
+.sd-prompt-rail-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* 一格 = 一句提问。刻度是 20px 的短横（2px 高）：未加载更短更淡，当前那条最长最深。 */
+.sd-prompt-mark {
+  position: relative;
+  flex: none;
+  width: 100%;
+  height: 10px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sd-prompt-mark::before {
+  position: absolute;
+  top: 50%;
+  right: 2px;
+  width: 20px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--sd-border-l4);
+  content: "";
+  transform: translateY(-50%) scaleX(0.6);
+  transform-origin: right center;
+  transition: transform 140ms ease, background-color 140ms ease;
+}
+
+.sd-prompt-mark[data-loaded="false"]::before {
+  transform: translateY(-50%) scaleX(0.4);
+  opacity: 0.6;
+}
+
+/* 悬停与「当前这句」两档分开：悬停是次级色 0.9 长，选中才是主色满长（与宿主轮次轨同档）。
+   两档同色时选中那格淹没在悬停里，读者认不出自己刚点了哪一句。 */
+.sd-prompt-mark:hover::before {
+  transform: translateY(-50%) scaleX(0.9);
+  background: var(--sd-label-tertiary);
+}
+
+.sd-prompt-mark[aria-current="true"]::before {
+  transform: translateY(-50%) scaleX(1);
+  background: var(--dsw-alias-label-primary);
+}
+
+.sd-prompt-mark[data-loading="true"]::before {
+  animation: sd-prompt-mark-busy 1s ease-in-out infinite;
+}
+
+/* 键盘焦点比两种静止态都强：环画在格子里，避免被轨的滚动容器裁掉。 */
+.sd-prompt-mark:focus-visible {
+  outline: none;
+}
+
+.sd-prompt-mark:focus-visible::before {
+  transform: translateY(-50%) scaleX(1);
+  background: var(--dsw-alias-brand-primary);
+}
+
+.sd-prompt-mark:focus-visible::after {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 24px;
+  border-radius: var(--sd-radius-sm);
+  outline: 1px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+  content: "";
+}
+
+@keyframes sd-prompt-mark-busy {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+/* 预览卡：跟那一格竖直居中；正文一律 3 行截断（预览本身已在服务端截到 80 字）。 */
+.sd-prompt-peek {
+  position: absolute;
+  z-index: 6;
+  right: calc(100% + 10px);
+  width: 282px;
+  padding: 9px 11px 10px;
+  border: 1px solid var(--sd-border-l3);
+  border-radius: var(--sd-radius-lg);
+  background: var(--dsw-alias-bg-layer-1, var(--dsw-alias-bg-base));
+  box-shadow: var(--sd-elevation-prominent);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.sd-prompt-peek-top {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--sd-label-tertiary);
+}
+
+.sd-prompt-peek-top span:last-child {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sd-prompt-peek-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  margin-top: 3px;
+  font-size: 13px;
+  line-height: 19px;
+  color: var(--dsw-alias-label-primary);
+}
+
+/* 收掉 WebKit / Blink 给 `type="search"` 挂的那颗原生清除钮；判据住 `search-box.tsx` 文件头，
+   类名由那边的输入框交出。 */
+.sd-search-input::-webkit-search-cancel-button {
+  display: none;
+  -webkit-appearance: none;
+}
+
+/*
+ * 检索结果行的命中摘录：最多两行。clamp 只能用 CSS 表达（inline style 的 `WebkitBoxOrient` 已被 TS 标弃用），
+ * 所以这条规则与 `.sd-prompt-peek-text` 同族、住同一个文件。
+ */
+.sd-search-snippet {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  word-break: break-word;
+  /* 摘录是可点选的（组行里混着父 / 子会话命中）：先重置按钮字体再钉 12/17，避免后写 `font: inherit` 把字号/行高冲掉。 */
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--dsw-alias-label-secondary);
+  text-align: left;
+  cursor: pointer;
+}
+
+.sd-search-snippet mark,
+mark[data-dsh-session-toolkit="search-hit"] {
+  /* 命中高亮（标题行 / 摘录 / 命中预览共用）：底色取宿主 warn 档的浅色，字色跟随正文，不另造一套配色。 */
+  background: var(--dsw-alias-state-warn-primary);
+  color: var(--dsw-alias-label-primary);
+  border-radius: 2px;
+  padding: 0 1px;
+}
+
+.sd-prompt-peek-hint {
+  margin-top: 6px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--sd-label-tertiary);
+}
+
+/* 跳转收手（「太远」）的说明挂在轨下方：它不影响正文，也不假装是分页失败。 */
+.sd-prompt-rail-notice {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  width: 180px;
+  font-size: 11px;
+  line-height: 16px;
+  color: var(--sd-label-tertiary);
+  text-align: right;
+}
+
+/* 落位只把目标行对齐，不画落地高亮框：宿主 `scrollToTurn` 也只对齐，整行套一圈环在正文里
+   就是一个大白框（ADR-0057）。目标行的让位（sticky 标题排的高度）由 `src/client/detail/detail-style.ts` 的
+   `USER_ROW` 以行内 `scrollMarginTop` 消费 `JUMP_SCROLL_MARGIN_PX`，这里不写第二份像素。 */
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-prompt-mark::before {
+    transition: none;
+  }
+
+  .sd-prompt-mark[data-loading="true"]::before {
+    animation: none;
+    opacity: 1;
+  }
+}
+
+/*
+ * 拖放移入回收站（`docs/ui-spec.md` §1、`ADR-0071`）：
+ * 全链红色、4 态 × ok/blk 两档、拒收是动效不是状态。高亮圈**宿主行本体**——`:has` 认行内投放标记
+ * 上的 `data-dst-*` attr（不认宿主哈希类名，跟着宿主换代会漂）；outline 不占布局，-2px 内移防裁边。
+ * 时长：档位过渡 140ms、吞入回弹 240ms、抖动 220ms×2、胶囊 1600ms 自灭（计时在组件）；prefers-reduced-motion 全瞬切。
+ */
+button:has([data-dsh-session-toolkit='trash-drop']) {
+  transition: background-color 140ms ease-out, outline-color 140ms ease-out;
+}
+
+button:has([data-dsh-session-toolkit='trash-drop'][data-dst-state='armed']) {
+  outline: 2px solid color-mix(in srgb, var(--dsw-alias-state-error-primary) 55%, transparent);
+  outline-offset: -2px;
+  background: color-mix(in srgb, var(--dsw-alias-state-error-primary) 7%, transparent);
+}
+
+button:has([data-dsh-session-toolkit='trash-drop'][data-dst-state='over']),
+button:has([data-dsh-session-toolkit='trash-drop'][data-dst-state='committing']) {
+  outline: 2px solid var(--dsw-alias-state-error-primary);
+  outline-offset: -2px;
+  background: var(--sd-interactive-bg-hover-danger);
+}
+
+[data-dsh-session-toolkit='trash-drop'][data-dst-state='committing'] [data-dst-icon] {
+  animation: sd-drop-swallow 240ms ease-out 1;
+}
+
+@keyframes sd-drop-swallow {
+  0%,
+  100% {
+    transform: translateY(0) scale(1);
+  }
+
+  40% {
+    transform: translateY(2px) scale(0.88);
+  }
+}
+
+button:has([data-dsh-session-toolkit='trash-drop'][data-dst-shake='true']) {
+  animation: sd-drop-shake 220ms ease-in-out 2;
+}
+
+@keyframes sd-drop-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+
+  25% {
+    transform: translateX(-3px);
+  }
+
+  75% {
+    transform: translateX(3px);
+  }
+}
+
+/* 拖放胶囊（「松手移入回收站」/「正在移入回收站…」/拒收原因）：portal 到 body、fixed 锚在宿主行下缘，
+   不占布局、不参与命中（pointer-events: none）。红底白字 = 反白文本走 on-fill token 并带安全兜底。 */
+.sd-drop-pill {
+  position: fixed;
+  z-index: 1100;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(320px, calc(100vw - 24px));
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--dsw-alias-state-error-primary);
+  /* 反白文本用宿主「有色底上的文字」token（两主题都是近白），并兜底纯白固定色。 */
+  color: var(--dsw-alias-label-on-color, var(--dsw-static-neutral-bluish-00, #fff));
+  /* 排版照 `.sd-tooltip-bubble`（ui.css 抄本）逐字对齐：13/20、字重继承。 */
+  font-size: 13px;
+  line-height: 20px;
+  text-align: center;
+  overflow-wrap: break-word;
+  box-shadow: var(--sd-elevation-prominent);
+  pointer-events: none;
+  animation: sd-drop-pill-in 140ms ease-out;
+}
+
+@keyframes sd-drop-pill-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-3px);
+  }
+}
+
+/* 「更多」菜单里的折叠项：宿主菜单行样式由宿主给，这里只补本插件节点的排版与悬停。 */
+.sd-sidebar-more-entry {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sd-sidebar-more-entry:hover,
+.sd-sidebar-more-entry:focus-visible {
+  background: var(--sd-interactive-bg-hover);
+}
+
+.sd-sidebar-more-entry-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sd-sidebar-more-entry-icon {
+  flex: 0 0 auto;
+  opacity: .6;
+  font-size: 12px;
+  line-height: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button:has([data-dsh-session-toolkit='trash-drop']),
+  button:has([data-dsh-session-toolkit='trash-drop'][data-dst-shake='true']),
+  [data-dsh-session-toolkit='trash-drop'][data-dst-state='committing'] [data-dst-icon],
+  .sd-drop-pill {
+    transition: none;
+    animation: none;
+  }
+}

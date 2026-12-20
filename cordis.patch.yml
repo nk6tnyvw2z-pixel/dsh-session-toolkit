@@ -1,0 +1,7 @@
+- insert:
+    - id: dsh-session-toolkit
+      name: '@jamesguooo/dsh-session-toolkit'
+      config:
+        orphanPreviewLimit: 200
+        maxAttachmentBytes: 20971520
+        maxJsonRefBytes: 10485760

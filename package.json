@@ -1,0 +1,141 @@
+{
+  "name": "@jamesguooo/dsh-session-toolkit",
+  "version": "1.1.0",
+  "description": "DeepSeek Harness 的两个侧栏工具：会话回收站（可恢复的移入回收站 + 二次确认的彻底删除），与插件列表整理（调整侧栏插件顺序、收起面板，立即生效并持久化）",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./locale/*.json": "./locale/*.json",
+    "./package.json": "./package.json"
+  },
+  "icon": "./icon.svg",
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts",
+    "locale",
+    "icon.svg",
+    "cordis.patch.yml",
+    "manager.json",
+    "README.md",
+    "LICENSE",
+    "THIRD_PARTY_NOTICES.md",
+    "docs/screenshots",
+    "docs/DETAIL.zh.md",
+    "docs/DETAIL.md",
+    "docs/preview.zh.svg",
+    "docs/preview.svg"
+  ],
+  "engines": {
+    "node": ">=24",
+    "dsh": ">=0.2.0-rc.2 <0.4.0-0"
+  },
+  "peerDependencies": {
+    "react": "^18.3.1 || ^19.3.1",
+    "react-dom": "^18.3.1 || ^19.3.1"
+  },
+  "peerDependenciesMeta": {
+    "react": {
+      "optional": true
+    },
+    "react-dom": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "^4.1.0",
+    "@eslint/js": "^10.0.1",
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "24.19.4",
+    "@types/react": "~19.3.3",
+    "@types/react-dom": "~19.3.0",
+    "@types/semver": "^7.8.0",
+    "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.0",
+    "jiti": "^2.7.0",
+    "jsdom": "^31.0.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "semver": "^7.8.6",
+    "tsdown": "0.23.8",
+    "typescript": "5.9.3",
+    "typescript-eslint": "^8.74.0",
+    "vite": "^7.3.8",
+    "vitest": "5.1.2"
+  },
+  "dsh": {
+    "manifestVersion": 1,
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-context-menu"
+      ],
+      "platform": "web"
+    }
+  },
+  "nk6tnyvw2z-pixel": {
+    "dshReleases": {
+      "0.2.0-rc.2": "compatible",
+      "0.2.1-rc.1": "compatible",
+      "0.2.1-rc.2": "compatible",
+      "0.2.1-rc.3": "compatible",
+      "0.2.1-rc.5": "compatible",
+      "0.2.2-rc.1": "compatible",
+      "0.2.2-rc.2": "compatible",
+      "0.2.2-rc.3": "compatible",
+      "0.2.2-rc.5": "compatible",
+      "0.2.3-alpha.4": "compatible",
+      "0.3.0-rc.1": "compatible"
+    }
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nk6tnyvw2z-pixel/dsh-session-toolkit.git"
+  },
+  "homepage": "https://github.com/nk6tnyvw2z-pixel/dsh-session-toolkit#readme",
+  "bugs": {
+    "url": "https://github.com/nk6tnyvw2z-pixel/dsh-session-toolkit/issues"
+  },
+  "keywords": [
+    "dsh",
+    "deepseek-harness",
+    "plugin",
+    "session",
+    "trash",
+    "delete",
+    "sidebar",
+    "plugin-list"
+  ],
+  "author": "nk6tnyvw2z-pixel",
+  "license": "Apache-2.0",
+  "scripts": {
+    "build": "tsdown && tsc -p tsconfig.build.json",
+    "prepack": "pnpm run build",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "pack:dry": "node scripts/verify-pack.ts",
+    "gates": "pnpm typecheck && pnpm lint && pnpm test && pnpm build && pnpm run pack:dry"
+  }
+}

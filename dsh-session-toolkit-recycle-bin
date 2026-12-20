@@ -1,0 +1,6 @@
+{
+  "package": "@jamesguooo/dsh-session-toolkit",
+  "displayName": "会话&插件管家",
+  "module": "./src/recycle-bin.ts",
+  "storage": "nk6tnyvw2z_pixel_recycle_bin"
+}
