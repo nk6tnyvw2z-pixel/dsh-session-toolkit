@@ -1,6 +1,6 @@
 # 折叠项为什么直接住宿主「更多」菜单、「更多」为什么固定最后
 
-Status: accepted
+Status: superseded by 0100
 
 折叠项原先收在本插件自管的「更多」分组里，用户需要先找到那一行再点开清单；现在折叠项直接列进宿主侧边栏自带的「更多」菜单，点一下即还原，并让宿主「更多」行固定排在插件列表最后。这样折叠项住进用户已经熟悉的入口，插件也不再自绘第二套「更多」。
 
@@ -33,4 +33,4 @@ ADR-0096 把折叠定义为整行隐藏并收进「更多」，ADR-0097 删掉�
 - `src/client/plugin-list/index.ts` 导出 `CollapsedPanelsMenu`；客户端贡献表新增 `sidebar.panellist.actions` 的一项（卸载时随其它贡献一起摘除）。
 - ADR-0096 与 ADR-0097 的“自管更多分组是唯一还原入口”决定被本篇取代；折叠=整行隐藏、折叠项不参与排序、行内排序/折叠交互面仍沿用。
 
-锚点：折叠项与宿主菜单条目 `src/client/plugin-list/collapsed-menu.tsx`（`CollapsedPanelsMenu`）；布局落地与「更多」固定 `src/client/plugin-list/layout-dom.ts`（`applySidebarLayout` / `disposeSidebarLayout` / `bindSidebarSorting` / `sidebarPanelRows`）；还原状态机 `src/client/plugin-list/layout-store.ts`（`installLayoutController` / `restoreSidebarPanel`）；客户端槽位贡献 `src/client/index.tsx`（`PANEL_ACTIONS_SLOT`）；判据住 `tests/client/plugin-list/collapsed-menu.test.tsx` / `tests/client/plugin-list/layout-dom.test.ts` / `tests/client/index.test.tsx`；界面事实源 `docs/ui-spec.md` §5.3；被取代的旧还原入口见 ADR-0096 与 ADR-0097。
+锚点：布局落地与「更多」固定 `src/client/plugin-list/layout-dom.ts`（`applySidebarLayout` / `disposeSidebarLayout` / `bindSidebarSorting` / `sidebarPanelRows`）；读写状态机 `src/client/plugin-list/layout-store.ts`（`createLayoutController`）；客户端入口 `src/client/index.tsx`；判据住 `tests/client/plugin-list/layout-dom.test.ts` / `tests/client/index.test.tsx`；界面事实源 `docs/ui-spec.md` §5.3；被取代的旧还原入口见 ADR-0096 与 ADR-0097；取代本篇的是 ADR-0100。

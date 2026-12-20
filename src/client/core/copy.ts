@@ -165,19 +165,11 @@ const ZH = {
   'config.invalid': '需为 {min}–{max} 的整数',
   'config.unchanged': '没有改动',
 
-  // 插件列表整理：拖动或箭头改序、点一下就折叠/还原，两者都立即写盘（没有保存按钮）。
-  // `collapse`/`restore` 是行内动作名（也是 aria-label）。
-  // 折叠 = 整行从主列表里消失、收进上方的「更多」分组，从那里还原回原位（ADR-0096）；
-  // 所以这句说明不能说「入口仍在」，那描述的是旧语义。
+  // 插件列表整理：拖手柄改序，折叠/还原走宿主自己的固定与「更多」菜单；两者都立即写盘（没有保存按钮）。
   'pluginList.title': '插件列表整理',
   // 「会话回收站」页面里的设置抽屉：齿轮的可及名与页面内的返回动作。
   'recycleBin.settings': '会话回收站设置',
   'recycleBin.settings.back': '返回会话回收站',
-  'sidebarLayout.moveUp': '上移',
-  'sidebarLayout.moveDown': '下移',
-  'sidebarLayout.collapse': '折叠',
-  'sidebarLayout.moreCount': '{count} 个已折叠',
-  'sidebarLayout.restore': '还原',
   'sidebarLayout.dragHint': '按住手柄拖动可以排序',
   'sidebarLayout.dragHandle': '拖动手柄',
 
@@ -591,11 +583,6 @@ const EN: Record<CopyKey, string> = {
   'pluginList.title': 'Plugin list',
   'recycleBin.settings': 'Recycle bin settings',
   'recycleBin.settings.back': 'Back to session recycle bin',
-  'sidebarLayout.moveUp': 'Move up',
-  'sidebarLayout.moveDown': 'Move down',
-  'sidebarLayout.collapse': 'Collapse',
-  'sidebarLayout.moreCount': '{count} collapsed',
-  'sidebarLayout.restore': 'Restore',
   'sidebarLayout.dragHint': 'Drag the handle to reorder',
   'sidebarLayout.dragHandle': 'Drag handle',
 

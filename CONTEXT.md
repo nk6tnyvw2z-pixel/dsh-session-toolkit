@@ -295,9 +295,9 @@ _唯一实现_: `src/verbs/filter-preview.ts` 的 `runFilterPreview` / `filterBo
 _Avoid_: 检索（要读日志找正文）；自动清理（维护动作一律手动触发）。
 
 **侧边栏布局（sidebar layout）**:
-用户对宿主左侧栏那排插件入口的**顺序与折叠态**：`order` 是全序（面板 id 的排列，不在表里的按宿主原序垫底），`collapsed` 是折叠集。折叠 = 整行从主列表移走、直接列在宿主侧边栏自带的「更多」菜单里（宿主「更多」行固定排最后；点开菜单中的条目即还原，ADR-0098），宿主那排入口上对应的行整行隐藏。折叠项不参与主列表的位移——它占的排序槽位原地不动，所以还原后回到原位置（ADR-0096 的折叠语义沿用）。这份偏好是本插件自己落库的——宿主自己的未固定集合是内存态，重启即复位，两套互不写对方的存储（ADR-0094）。落地是行内联样式（`order` / `display`），不搬 DOM 节点，所以操作后立刻上屏、无需重启。
+用户对宿主左侧栏那排插件入口的**顺序与折叠态**：`order` 是全序（面板 id 的排列，不在表里的按宿主原序垫底），`collapsed` 是折叠集。折叠 = 整行从主列表移走、由宿主的取消固定送入侧边栏自带的「更多」菜单，菜单里点固定即还原回原位置（ADR-0100）；本插件只持久化折叠集，并把宿主「更多」行固定排最后。折叠项不参与主列表的位移——它占的排序槽位原地不动。宿主自己的未固定集合是内存态，本插件启动时按持久化折叠集重新点宿主的取消固定/固定按钮来落地，两套互不写对方的存储（ADR-0094 / ADR-0100）。落地是行内联样式（`order`），不搬 DOM 节点，所以操作后立刻上屏、无需重启。
 _唯一实现_: 纯模型 `src/client/plugin-list/layout-model.ts` 的 `normalizeSidebarLayout` / `visibleSidebarOrder` / `collapsedSidebarOrder` / `moveVisibleSidebarPanel` / `toggleSidebarCollapsed`；落地 `src/client/plugin-list/layout-dom.ts` 的 `sidebarPanelRows` / `applySidebarLayout` / `disposeSidebarLayout` / `bindSidebarSorting`；读写状态机 `src/client/plugin-list/layout-store.ts` 的 `createLayoutController`（先上屏再落库）；装入口 `src/client/plugin-list/install.ts` 的 `installSidebarLayout`；Node 半落库 `src/ports/sidebar-prefs.ts` 的 `createHostSidebarPrefs`；段名住 `src/shared/wire.ts` 的 `ROUTES.sidebarPrefs` / `ROUTES.sidebarPrefsSave`。
-_Avoid_: 收起（旧口径：只藏入口文字；现在统一叫折叠）、固定（宿主 `panel-pins` 的「固定在栏里」，与折叠不是一件事）。
+_Avoid_: 收起（旧口径：只藏入口文字；现在统一叫折叠）、固定混淆（宿主 `panel-pins` 的固定在栏里是折叠的反面：未固定即折叠）。
 
 **功能模块（feature module）**:
 一个能单独装配的功能面：自持端口与存储域名，只由组合根装配，彼此不 import、不共享键（ADR-0095）。本插件有两个：**插件列表整理**（交 `sidebarPrefs`）与**会话回收站**（交清册 / 账本 / 附件）。任一侧缺席或出错都不该让另一侧的入口与设置消失。

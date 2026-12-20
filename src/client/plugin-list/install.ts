@@ -3,21 +3,24 @@
  *
  * 三条唤醒路径缺一不可（任何一条断了都会出现「改了但没生效」）：
  *  1. `ctx.slots.subscribe('sidebar.panellist')`——插件装卸 / 顺序元数据变化时宿主会叫；
- *  2. MutationObserver——React 重渲染会把我们的内联 `order` / `display` 冲掉，DOM 一变就重新落地；
+ *  2. MutationObserver——React 重渲染会把我们的内联 `order` 与手柄冲掉，DOM 一变就重新落地；
  *  3. 用户操作（拖动 / 收起 / 恢复默认）——走控制器自己的写盘路径。
  *
  * 观察面只留 childList 与 `aria-label`：我们自己的样式属性不会触发回调，
  * 否则就是「改样式 → 观察者 → 再改样式」的自激环。回调按帧合并（流式输出时 DOM 每帧都在动）。
  */
 
-import { applySidebarLayout, bindSidebarSorting, disposeSidebarLayout } from './layout-dom.js'
+import {
+  applySidebarLayout,
+  bindSidebarSorting,
+  disposeSidebarLayout,
+  watchSidebarPinActions,
+} from './layout-dom.js'
 import type { ClientContextLike } from '../core/context.js'
 import { zhTranslate } from '../core/copy.js'
 import type { SidebarPanelRef } from './layout-model.js'
 import {
   createLayoutController,
-  installLayoutController,
-  releaseLayoutController,
   type SidebarLayoutChannel,
 } from './layout-store.js'
 
@@ -54,25 +57,21 @@ export function installSidebarLayout(
       applySidebarLayout(document, panels, layout)
     },
   })
-  installLayoutController(controller)
-
-  // 侧边栏那一竖排里的原地排序与折叠：手柄由 `applySidebarLayout` 补进，
-  // 动作回到控制器（同一条写盘路径）；文案跟当前语言走（zh 前缀的 copy 键，见下）。
+  // 侧边栏那一竖排里的原地排序：手柄由 `applySidebarLayout` 补进，落点回到控制器（同一条写盘路径）。
+  // 固定 / 取消固定走宿主自己的按钮，这里只监听它们并把新状态写回控制器。
   bindSidebarSorting(
     (from, to) => {
       controller.move(from, to)
     },
-    (id) => {
-      controller.toggle(id)
+    (id, pinned) => {
+      controller.setCollapsed(id, !pinned)
     },
     {
       handle: zhTranslate('sidebarLayout.dragHandle'),
       hint: zhTranslate('sidebarLayout.dragHint'),
-      up: zhTranslate('sidebarLayout.moveUp'),
-      down: zhTranslate('sidebarLayout.moveDown'),
-      collapse: zhTranslate('sidebarLayout.collapse'),
     },
   )
+  const stopPinWatch = watchSidebarPinActions(document)
 
   let disposed = false
   let pending = false
@@ -104,7 +103,7 @@ export function installSidebarLayout(
     disposed = true
     observer?.disconnect()
     stopSlotWatch?.()
-    releaseLayoutController(controller)
+    stopPinWatch()
     bindSidebarSorting(null)
     disposeSidebarLayout(document)
   }

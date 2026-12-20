@@ -33,7 +33,7 @@ import { bindMainView } from './state/main-view.js'
 import { PLUGIN_ID } from './core/plugin.js'
 import { createHttpRemote, probeChannel, type SessionToolkitRemote } from './core/remote.js'
 import { SettingsCards } from './settings/index.js'
-import { CollapsedPanelsMenu, installSidebarLayout } from './plugin-list/index.js'
+import { installSidebarLayout } from './plugin-list/index.js'
 import {
   TrashPanelIcon,
   TrashPanel,
@@ -54,8 +54,6 @@ const LEADING_SLOT = 'sidebar.session.row.leading'
 const ROW_ACTION_SLOT = 'sidebar.workspaces.session.row.action'
 const OVERLAY_SLOT = 'shell.overlay'
 const PANEL_SLOT = 'sidebar.panellist'
-/** 宿主「更多」菜单的行槽位：折叠项直接列在这里，点击还原。 */
-const PANEL_ACTIONS_SLOT = 'sidebar.panellist.actions'
 const MAIN_SLOT = 'main'
 /** 面板 id 与 `main` 的 key 同字：官方按 list id 去 `main` 里寻址同 id 的占用者。
  *  会话回收站占这一对座位；插件列表整理不再有中央页（ADR-0097），只在行内动作里管理。 */
@@ -108,7 +106,6 @@ function TrashPage({ deps, t }: { deps: SessionToolkitRemote; t?: Translate }) {
 type TComponent =
   | ComponentType<ComponentProps<typeof PickLeadingRow>>
   | ComponentType<ComponentProps<typeof PickRow>>
-  | ComponentType<ComponentProps<typeof CollapsedPanelsMenu>>
 type DepsComponent =
   | ComponentType<ComponentProps<typeof DeleteActionHost>>
 type DepsTComponent =
@@ -159,13 +156,6 @@ function contributions(t: Translate): readonly SlotContribution[] {
     },
     // 中央面板：同字 key；清单本体（自带页面骨架与滚动，设置抽屉在页内）。
     { slot: MAIN_SLOT, spec: { name: MAIN_SLOT, key: PANEL_ID }, payload: 'deps+t', component: TrashPage },
-    // 宿主「更多」菜单：折叠项直接列进菜单，点一下还原并收起。
-    {
-      slot: PANEL_ACTIONS_SLOT,
-      spec: { name: PANEL_ACTIONS_SLOT, id: `${PLUGIN_ID}.collapsed-panels`, order: 0 },
-      payload: 't',
-      component: CollapsedPanelsMenu,
-    },
   ]
 }
 

@@ -64,7 +64,7 @@ index.ts  组合根：装配 + exact Fetch 注册
   state/     跨槽位现场的下半：store 与自由函数（场景 seam，ADR-0067）              库
   write/     写链：七个写入座位 + busy 闸 + 进度 + 撤销横幅 + 删除动作宿主       模块
   batch/     批量的呈现件（浮条 / 勾选控件 / 菜单行）                              模块
-  plugin-list/ 插件列表整理：面板配对、顺序与折叠态落地（行内动作与宿主「更多」菜单条目）、布局读写状态机   模块
+  plugin-list/ 插件列表整理：面板配对、顺序与折叠态落地（行内排序与宿主固定/「更多」菜单）、布局读写状态机   模块
   host/      宿主接线：条目包装件、会话菜单两行、归档旁路观察、活体窄面             模块
   detail/    详情：壳与块、读路与分页、提问轨、子会话段                           模块
   search/    检索：状态机与四件视图                                              模块
@@ -181,8 +181,7 @@ index.ts  组合根：装配 + exact Fetch 注册
 | 归档窗口补读（补丁表只填空格 / 一块在飞 / 同 id 只问一次） | `src/client/panel/archive-titles.ts` · `src/client/panel/use-archive-fill.ts` |
 | 可调项表单 | `src/client/settings/config-settings.tsx` |
 | 侧边栏面板清单的读法与配对（id / 显示名 / 可见序换位 / 折叠集归一） | `src/client/plugin-list/install.ts` · `src/client/plugin-list/layout-model.ts` |
-| 侧边栏顺序与折叠态的落地（行内联 `order` / 整行隐藏 / 原值还原 / 行尾悬停组 / 宿主「更多」行固定末尾） | `src/client/plugin-list/layout-dom.ts` |
-| 宿主「更多」菜单里的折叠项（按布局顺序列出、点击还原） | `src/client/plugin-list/collapsed-menu.tsx` |
+| 侧边栏顺序与折叠态的落地（行内联 `order` / 宿主 unpin 折叠 / 行尾悬停组 / 宿主「更多」行固定末尾） | `src/client/plugin-list/layout-dom.ts` |
 | 侧边栏布局的读写状态机（先上屏再落库） | `src/client/plugin-list/layout-store.ts` |
 | 回收站中央页（标题 / 齿轮 / 两档视图 / 设置抽屉） | `src/client/panel/trash-panel.tsx` |
 | 设置卡壳（三张卡共用的内边距与列向布局） | `src/client/widgets/card-shell.ts` |

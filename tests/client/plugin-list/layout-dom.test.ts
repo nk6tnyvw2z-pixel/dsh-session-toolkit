@@ -1,13 +1,10 @@
 /**
- * 侧边栏 DOM 落地：识别、改序、收起、还原。
+ * 侧边栏 DOM 落地：识别、改序、通过宿主固定/取消固定实现折叠与还原。
  *
- * 这是唯一直接碰宿主 DOM 的一层，也是最容易被宿主换代打穿的一层。用例按宿主的**结构**搭现场
- * （`nav` → 行容器 → `button[aria-label]` 包着 glyph / 标题 / 尾部槽，行里可能还有第二个 unpin 按钮），
- * 钉住四件验收事实：排序真的写到行上（验收 3）、折叠整行隐藏、还原按原值还回去、
- * 宿主的「更多」行固定到最后且不被误伤、卸载后 DOM 能回到宿主本来的样子（不留内联残骸）。
- *
- * 现场用 `document.createElement` 逐层搭而不是写 HTML 字符串：宿主把尾部槽**嵌在主按钮里**，
- * 浏览器解析器会把这种嵌套换掉，用例要的是「结构像」，不是「HTML 合法」。
+ * 宿主 DOM 的结构按真机搭：`nav` → 行容器 → 主按钮 `button[aria-label]` + 第二个取消固定按钮；
+ * 取消固定按钮点了会把行从 nav 移走（模拟宿主），「更多」菜单里的固定项是 `role="menuitem"` 且
+ * aria-label 含面板名。验收事实：排序写行 `order`、折叠点宿主 unpin 让行离开主列表、
+ * 用户点 unpin / 固定会回调控制器、更多行固定最后、卸载不留残骸。
  */
 import { beforeEach, describe, expect, it } from 'vitest'
 import {
@@ -15,6 +12,7 @@ import {
   bindSidebarSorting,
   disposeSidebarLayout,
   sidebarPanelRows,
+  watchSidebarPinActions,
 } from '../../../src/client/plugin-list/layout-dom.js'
 import type { SidebarLayout, SidebarPanelRef } from '../../../src/client/plugin-list/layout-model.js'
 
@@ -28,7 +26,7 @@ interface Row {
   readonly unpin: HTMLButtonElement
 }
 
-/** 按宿主结构搭一个侧边栏；`rowDisplay` 用来预置行内 `display`，验证还原是还原成「原值」而不是「空」。 */
+/** 按宿主结构搭一个侧边栏；取消固定按钮真实地把行移出 nav。 */
 function sidebar(panels: readonly { label: string; rowDisplay?: string }[]): { nav: HTMLElement; rows: Map<string, Row> } {
   const nav = document.createElement('nav')
   nav.setAttribute('aria-label', '面板')
@@ -45,12 +43,26 @@ function sidebar(panels: readonly { label: string; rowDisplay?: string }[]): { n
     main.append(glyph, title, trailing)
     const unpin = document.createElement('button')
     unpin.setAttribute('aria-label', `取消固定 ${panel.label}`)
+    unpin.addEventListener('click', () => {
+      row.remove()
+    })
     row.append(main, unpin)
     nav.append(row)
     rows.set(panel.label, { row, main, glyph, title, trailing, unpin })
   }
   document.body.append(nav)
   return { nav, rows }
+}
+
+/** 模拟宿主「更多」菜单里的一颗固定项。 */
+function morePin(label: string): HTMLButtonElement {
+  const menu = document.createElement('div')
+  const item = document.createElement('button')
+  item.setAttribute('role', 'menuitem')
+  item.setAttribute('aria-label', `将${label}固定到侧边栏`)
+  menu.append(item)
+  document.body.append(menu)
+  return item
 }
 
 /** 与偏好里的 id 对上的面板清单。 */
@@ -64,6 +76,8 @@ const EXPANDED: SidebarLayout = { order: ['trash', 'search', 'settings'], collap
 
 beforeEach(() => {
   document.body.innerHTML = ''
+  document.head.innerHTML = ''
+  bindSidebarSorting(null)
 })
 
 describe('侧边栏 DOM 落地', () => {
@@ -101,34 +115,62 @@ describe('侧边栏 DOM 落地', () => {
     expect(rows.get('设置')?.row.style.order).toBe('3')
   })
 
-  it('折叠：整行收进「更多」——行不占位，行内零件原样不动', () => {
+  it('折叠：替用户点宿主取消固定，行离开主列表；不隐藏节点、不加旧折叠标记', () => {
     const { rows } = sidebar([{ label: '会话回收站' }, { label: '搜索' }])
     const trash = rows.get('会话回收站')
 
     applySidebarLayout(document, PANELS, { ...EXPANDED, collapsed: ['trash'] })
 
-    expect(trash?.row.hasAttribute('data-dsh-session-toolkit-collapsed')).toBe(true)
-    expect(trash?.row.style.display).toBe('none')
-    expect(trash?.title.style.display).toBe('')
-    expect(trash?.trailing.style.display).toBe('')
-    expect(trash?.unpin.style.display).toBe('')
-    expect(trash?.main.getAttribute('aria-label')).toBe('会话回收站')
-    expect(rows.get('搜索')?.row.hasAttribute('data-dsh-session-toolkit-collapsed')).toBe(false)
+    expect(trash?.row.isConnected).toBe(false)
+    expect(trash?.row.style.display).toBe('')
+    expect(trash?.row.hasAttribute('data-dsh-session-toolkit-collapsed')).toBe(false)
+    expect(rows.get('搜索')?.row.isConnected).toBe(true)
     expect(rows.get('搜索')?.row.style.display).toBe('')
   })
 
-  it('还原：还原本来的内联 display，本来没有内联值的就把属性删干净', () => {
-    const { rows } = sidebar([{ label: '会话回收站', rowDisplay: 'flex' }, { label: '搜索' }])
+  it('还原：用户点宿主「更多」里的固定项，回调 pinned=true，面板 id 正确', () => {
+    sidebar([{ label: '搜索' }])
+    const pins: [string, boolean][] = []
+    bindSidebarSorting(null, (id, pinned) => pins.push([id, pinned]))
+    applySidebarLayout(document, PANELS, { ...EXPANDED, collapsed: ['search'] })
+    const stop = watchSidebarPinActions(document)
 
-    applySidebarLayout(document, PANELS, { ...EXPANDED, collapsed: ['trash', 'search'] })
-    applySidebarLayout(document, PANELS, EXPANDED)
-
-    expect(rows.get('会话回收站')?.row.style.display).toBe('flex')
-    expect(rows.get('搜索')?.row.style.getPropertyValue('display')).toBe('')
-    expect(rows.get('会话回收站')?.row.hasAttribute('data-dsh-session-toolkit-collapsed')).toBe(false)
+    morePin('搜索').click()
+    stop()
+    expect(pins).toEqual([['search', true]])
   })
 
-  it('宿主的「更多」行固定到最后：不改 display、不加折叠标记，卸载还原 order', () => {
+  it('折叠回调：用户点行内取消固定，回调 pinned=false；控制器自己点的不会回传', () => {
+    const { rows } = sidebar([{ label: '会话回收站' }, { label: '搜索' }])
+    const pins: [string, boolean][] = []
+    bindSidebarSorting(null, (id, pinned) => pins.push([id, pinned]))
+    const stop = watchSidebarPinActions(document)
+    applySidebarLayout(document, PANELS, EXPANDED)
+
+    rows.get('搜索')?.unpin.click()
+    expect(pins).toEqual([['search', false]])
+    expect(rows.get('搜索')?.row.isConnected).toBe(false)
+
+    pins.length = 0
+    applySidebarLayout(document, PANELS, { ...EXPANDED, collapsed: ['search'] })
+    expect(rows.get('搜索')?.row.isConnected).toBe(false)
+    expect(pins).toEqual([])
+    stop()
+  })
+
+  it('旧版折叠残留：重新落地时去掉旧标记与遗留的 display:none', () => {
+    const { rows } = sidebar([{ label: '搜索' }])
+    const search = rows.get('搜索')
+    if (search !== undefined) {
+      search.row.setAttribute('data-dsh-session-toolkit-collapsed', '1')
+      search.row.style.display = 'none'
+    }
+    applySidebarLayout(document, PANELS, EXPANDED)
+    expect(search?.row.hasAttribute('data-dsh-session-toolkit-collapsed')).toBe(false)
+    expect(search?.row.style.display).toBe('')
+  })
+
+  it('宿主的「更多」行固定到最后：不改 display、不加标记，卸载还原 order', () => {
     const { rows } = sidebar([{ label: '会话回收站' }, { label: 'More' }])
     const more = rows.get('More')
     more?.main.setAttribute('aria-haspopup', 'menu')
@@ -144,25 +186,24 @@ describe('侧边栏 DOM 落地', () => {
     expect(more?.row.style.order).toBe('')
   })
 
-  it('幂等：宿主重渲染后再调一次不叠样式；dispose 把 order、display、标记全还原', () => {
+  it('幂等：宿主重渲染后再调一次不叠手柄；dispose 把 order 与标记还原', () => {
     const { rows } = sidebar([{ label: '会话回收站', rowDisplay: 'block' }, { label: '搜索' }])
-    const layout: SidebarLayout = { order: ['search', 'trash'], collapsed: ['trash'] }
+    const layout: SidebarLayout = { order: ['search', 'trash'], collapsed: [] }
 
     applySidebarLayout(document, PANELS, layout)
     applySidebarLayout(document, PANELS, layout)
     const trash = rows.get('会话回收站')
+    expect(trash?.row.querySelectorAll('[data-dsh-session-toolkit-move-group]')).toHaveLength(1)
     expect(trash?.row.style.order).toBe('1')
-    expect(trash?.row.style.cssText).not.toMatch(/order: 1;.*order: 1/)
 
     disposeSidebarLayout(document)
 
     expect(trash?.row.style.order).toBe('')
     expect(trash?.row.style.display).toBe('block')
-    expect(trash?.title.style.display).toBe('')
-    expect(trash?.row.hasAttribute('data-dsh-session-toolkit-collapsed')).toBe(false)
+    expect(trash?.row.hasAttribute('data-dsh-session-toolkit-row')).toBe(false)
   })
 
-  it('原地排序：每行尾组里补一枚手柄，落点换算成可见下标回调；折叠行不补', () => {
+  it('原地排序：每行尾组里补一枚手柄，落点换算成可见下标回调', () => {
     const { rows } = sidebar([{ label: '会话回收站' }, { label: '搜索' }, { label: '设置' }])
     const moves: [number, number][] = []
     bindSidebarSorting((from, to) => {
@@ -176,13 +217,17 @@ describe('侧边栏 DOM 落地', () => {
     expect(handle?.getAttribute('draggable')).toBe('true')
     expect(handle?.parentElement?.hasAttribute('data-dsh-session-toolkit-move-group')).toBe(true)
     expect(trash?.row.firstChild).not.toBe(handle)
+    expect(trash?.row.querySelector('[data-dsh-session-toolkit-move]')).toBeNull()
 
     applySidebarLayout(document, PANELS, { ...EXPANDED, collapsed: ['search'] })
-    expect(rows.get('搜索')?.row.querySelector('[data-dsh-session-toolkit-drag-handle]')).toBeNull()
+    expect(rows.get('搜索')?.row.isConnected).toBe(false)
 
-    // 把「会话回收站」拖到「设置」下半：可见下标 0 → 2
+    // 宿主重新渲染出三行后，把「会话回收站」拖到「设置」下半：可见下标 0 → 2
+    document.body.innerHTML = ''
+    const fresh = sidebar([{ label: '会话回收站' }, { label: '搜索' }, { label: '设置' }])
+    const trashRow = fresh.rows.get('会话回收站')?.row
     applySidebarLayout(document, PANELS, EXPANDED)
-    const settings = rows.get('设置')
+    const settings = fresh.rows.get('设置')
     if (settings !== undefined) {
       settings.row.getBoundingClientRect = () => ({
         top: 40,
@@ -196,14 +241,13 @@ describe('侧边栏 DOM 落地', () => {
         toJSON: () => ({}),
       })
     }
-    trash?.row.setAttribute('data-dsh-session-toolkit-dragging', '1')
+    trashRow?.setAttribute('data-dsh-session-toolkit-dragging', '1')
     const drop = new Event('drop', { bubbles: true })
     Object.defineProperty(drop, 'clientY', { value: 55 })
     Object.defineProperty(drop, 'dataTransfer', { value: { dropEffect: 'move' } })
     settings?.row.dispatchEvent(drop)
 
     expect(moves).toEqual([[0, 2]])
-    bindSidebarSorting(null)
   })
 
   it('卸载：手柄摘掉，拖动标记与落点线一起还原', () => {
@@ -221,27 +265,6 @@ describe('侧边栏 DOM 落地', () => {
     expect(trash?.row.style.boxShadow).toBe('')
   })
 
-  it('悬停按钮：每行补上移 / 下移，首行上移与末行下移置灰，点击换邻位', () => {
-    const { rows } = sidebar([{ label: '会话回收站' }, { label: '搜索' }, { label: '设置' }])
-    const moves: [number, number][] = []
-    bindSidebarSorting((from, to) => {
-      moves.push([from, to])
-    }, null)
-    applySidebarLayout(document, PANELS, EXPANDED)
-    const pick = (label: string, key: string): HTMLButtonElement | null =>
-      rows.get(label)?.row.querySelector<HTMLButtonElement>(`[data-dsh-session-toolkit-move="${key}"]`) ?? null
-
-    expect(pick('会话回收站', 'up')?.disabled).toBe(true)
-    expect(pick('会话回收站', 'down')?.disabled).toBe(false)
-    expect(pick('搜索', 'up')?.disabled).toBe(false)
-    expect(pick('设置', 'down')?.disabled).toBe(true)
-    expect(pick('会话回收站', 'up')?.getAttribute('aria-label')).toBe('上移')
-
-    pick('会话回收站', 'down')?.click()
-    expect(moves).toEqual([[0, 1]])
-    bindSidebarSorting(null)
-  })
-
   it('悬停样式只注入一次：样式表钉在 head 里，重画不重复', () => {
     sidebar([{ label: '会话回收站' }])
     applySidebarLayout(document, PANELS, EXPANDED)
@@ -252,27 +275,11 @@ describe('侧边栏 DOM 落地', () => {
     expect(styles[0]?.textContent).toContain(':hover [data-dsh-session-toolkit-move-group]')
   })
 
-  it('折叠按钮：行尾组里第三颗钮按可见下标回调折叠；折叠行整行隐藏', () => {
-    const { rows } = sidebar([{ label: '会话回收站' }, { label: '搜索' }])
-    const toggles: string[] = []
-    bindSidebarSorting(null, (id) => {
-      toggles.push(id)
-    })
-    applySidebarLayout(document, PANELS, EXPANDED)
-    const collapse = rows.get('搜索')?.row.querySelector<HTMLButtonElement>(
-      '[data-dsh-session-toolkit-move="collapse"]',
-    ) ?? null
-    expect(collapse).not.toBeNull()
-    collapse?.click()
-    expect(toggles).toEqual(['search'])
-    bindSidebarSorting(null, null)
-  })
-
-  it('不再自建「更多」分组：折叠行只是隐藏，还原入口归宿主「更多」菜单', () => {
-    const { rows, nav } = sidebar([{ label: '会话回收站' }, { label: '搜索' }])
+  it('不再有上移/下移/折叠按钮，也不自建「更多」分组', () => {
+    const { nav } = sidebar([{ label: '会话回收站' }, { label: '搜索' }])
     applySidebarLayout(document, PANELS, { ...EXPANDED, collapsed: ['search'] })
+    expect(nav.querySelector('[data-dsh-session-toolkit-move]')).toBeNull()
     expect(nav.querySelector('[data-dsh-session-toolkit-more-group]')).toBeNull()
     expect(nav.querySelector('[data-dsh-session-toolkit-restore]')).toBeNull()
-    expect(rows.get('搜索')?.row.style.display).toBe('none')
   })
 })

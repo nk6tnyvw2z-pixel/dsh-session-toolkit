@@ -1,6 +1,6 @@
 # 折叠为什么是移入「更多」而不是只藏入口文字
 
-Status: superseded by 0098
+Status: superseded by 0100
 
 第一版把收起做成「只藏行里的文字与行内按钮、入口图标仍在行里」，用户要的是相反的东西：折叠 = 这一行**整行从主列表消失**、归到「更多」分组里，从那里还原回原位。所以折叠改成整行隐藏 + 更多分组收纳，并且折叠项与排序槽位解耦——折叠项不参与主列表的位移，还原后仍在原来的位置。（「更多」分组先住在整理页、后随 ADR-0097 搬到宿主面板列表末尾；本篇的折叠语义不随搬家翻案。）
 
@@ -36,4 +36,4 @@ Status: superseded by 0098
 - ADR-0094 的「收起 = 只藏内容、入口图标仍在」这条决定被本篇取代；它其余部分（偏好由本插件保管、只在渲染层落地、不依赖宿主改序 API）仍成立。
 - `docs/ui-spec.md` §5.3 按本篇重写；`docs/architecture.md` 的侧边栏布局所属行同步改成「整行隐藏 / 更多分组」。
 
-锚点：纯模型 `src/client/plugin-list/layout-model.ts` 的 `moveVisibleSidebarPanel` / `visibleSidebarOrder` / `collapsedSidebarOrder`；落地 `src/client/plugin-list/layout-dom.ts` 的 `hide` / `reveal` / `applySidebarLayout` / `pinMoreRows`；读写状态机 `src/client/plugin-list/layout-store.ts` 的 `createLayoutController`；判据住 `tests/client/plugin-list/layout-model.test.ts` / `tests/client/plugin-list/layout-store.test.ts` / `tests/client/plugin-list/layout-dom.test.ts`；界面现状住 `docs/ui-spec.md` §5.3；被取代的上一篇是 ADR-0094。
+锚点：纯模型 `src/client/plugin-list/layout-model.ts` 的 `moveVisibleSidebarPanel` / `visibleSidebarOrder` / `collapsedSidebarOrder`；落地 `src/client/plugin-list/layout-dom.ts` 的 `applySidebarLayout` / `disposeSidebarLayout` / `pinMoreRows` / `sidebarPanelRows`；读写状态机 `src/client/plugin-list/layout-store.ts` 的 `createLayoutController`；判据住 `tests/client/plugin-list/layout-model.test.ts` / `tests/client/plugin-list/layout-store.test.ts` / `tests/client/plugin-list/layout-dom.test.ts`；界面现状住 `docs/ui-spec.md` §5.3；被取代的上一篇是 ADR-0094。

@@ -87,6 +87,7 @@ const ALLOWED: Record<string, string> = {
   'src/verbs/apply.ts': 'ADR-0001 的「当时」表：那一格写的就是改名前的位置，同行已注明改名到 batch.ts',
   'tests/docs.test.ts': 'ADR-0010 / ADR-0011 的「当时」坐标：当时文档门叫 tests/docs.test.ts，已被 ADR-0024 拆成三件套；旧 ADR 正文保留，不改写历史',
   'src/verbs/purge-trash.ts': 'ADR-0001 / ADR-0003 / ADR-0005 的历史面（「当时」表与背景问题表）：purge 的 glue 已被清册作用域（src/verbs/trash-scope.ts）吸收，旧 ADR 正文保留，不改写历史',
+  'src/client/plugin-list/collapsed-menu.tsx': 'ADR-0097 / ADR-0098 的历史面：插件自管的「更多」菜单条目已被 ADR-0100 删除，旧 ADR 正文保留，不改写历史',
   'src/api/request-trust.ts': 'ADR-0009 / ADR-0022 / ADR-0023 的历史坐标与 ADR-0033 的删除记录：旧前缀 + 请求栅栏已随单通道改造删除，旧 ADR 正文保留，不改写历史',
   'src/ports/connection-port.ts': 'ADR-0022 / ADR-0023 的历史坐标与 ADR-0033 的删除记录：connection 端口已随单通道改造删除，旧 ADR 正文保留，不改写历史',
   'tests/request-trust.test.ts': 'ADR-0022 / ADR-0023 的历史坐标：请求栅栏测试已随 ADR-0033 的单通道改造删除，旧 ADR 正文保留，不改写历史',

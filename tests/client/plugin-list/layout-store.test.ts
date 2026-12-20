@@ -145,7 +145,7 @@ describe('侧边栏布局状态机', () => {
     controller.load()
     await flush()
 
-    controller.toggle('search')
+    controller.setCollapsed('search', true)
     await flush()
 
     const state = controller.store.get()
@@ -156,17 +156,21 @@ describe('侧边栏布局状态机', () => {
     expect(r.applied.at(-1)?.layout.collapsed).toEqual(['search'])
   })
 
-  it('收起 / 展开都立即写盘，同一 id 不会写两次', async () => {
+  it('收起 / 展开都立即写盘，目标状态没变时不重复写', async () => {
     const r = recorder()
     const controller = createLayoutController(r.deps)
     controller.load()
     await flush()
 
-    controller.toggle('trash')
+    controller.setCollapsed('trash', true)
     await flush()
     expect(r.save).toHaveBeenLastCalledWith({ order: ['trash', 'search', 'settings'], collapsed: ['trash'] })
 
-    controller.toggle('trash')
+    controller.setCollapsed('trash', true)
+    await flush()
+    expect(r.save).toHaveBeenCalledTimes(1)
+
+    controller.setCollapsed('trash', false)
     await flush()
     expect(r.save).toHaveBeenLastCalledWith({ order: ['trash', 'search', 'settings'], collapsed: [] })
   })

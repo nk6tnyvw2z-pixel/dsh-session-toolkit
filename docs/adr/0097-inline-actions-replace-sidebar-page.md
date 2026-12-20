@@ -1,6 +1,6 @@
 # 插件列表整理为什么没有中央页、为什么收进行内动作
 
-Status: superseded by 0098
+Status: superseded by 0100
 
 插件列表整理最初带一张中央页（`main` 槽位里的整理面板）与页内的「整理卡」，排序与折叠都在那张卡上操作；现在这两张都删掉了，排序与折叠直接做在宿主侧边栏每一行的行尾悬停组里，折叠项的还原入口挂在本插件自管的「更多」分组上。理由是这张中央页多付一次跳转、又与行内动作重复——同一个动作有两个家，用户要在两处找同一个开关。
 
@@ -35,4 +35,4 @@ Status: superseded by 0098
 - `src/client/plugin-list/index.ts` 只导出 `installSidebarLayout`；`layout-store.ts` 去掉设置卡取控制器的口子。
 - 「更多」分组由 `layout-dom.ts` 直接挂 nav（`order` 排最后），是折叠项的唯一还原入口。
 
-锚点：行内动作与宿主「更多」菜单条目 `src/client/plugin-list/layout-dom.ts`（`bindSidebarSorting` / `pinMoreRows` / `sidebarPanelRows` / `applySidebarLayout` / `disposeSidebarLayout`）；折叠项呈现 `src/client/plugin-list/collapsed-menu.tsx`（`CollapsedPanelsMenu`）；装入口 `src/client/plugin-list/install.ts`（`installSidebarLayout`）；读写状态机 `src/client/plugin-list/layout-store.ts`（`createLayoutController`）；判据住 `tests/client/plugin-list/layout-dom.test.ts` / `tests/client/index.test.tsx`（不再占 `main` 座位）；被取代的旧还原入口见 ADR-0098；被取代的 UI 面住在 ADR-0095 的设置入口裁决内。
+锚点：行内动作与宿主「更多」菜单条目 `src/client/plugin-list/layout-dom.ts`（`bindSidebarSorting` / `pinMoreRows` / `sidebarPanelRows` / `applySidebarLayout` / `disposeSidebarLayout`）；装入口 `src/client/plugin-list/install.ts`（`installSidebarLayout`）；读写状态机 `src/client/plugin-list/layout-store.ts`（`createLayoutController`）；判据住 `tests/client/plugin-list/layout-dom.test.ts` / `tests/client/plugin-list/layout-store.test.ts` / `tests/client/index.test.tsx`（不再占 `main` 座位）；被取代的旧还原入口见 ADR-0098；被取代的 UI 面住在 ADR-0095 的设置入口裁决内。

@@ -3,7 +3,7 @@
 // 这一层用**假的 `ctx`**（只给槽位注册表）与**假的 `fetch`**（我们自己的前缀路由）跑真的 `apply`，
 // 再把注册表里的贡献按**真宿主的形状**装起来（`Scene`：菜单槽的行渲染在一个假 `Menu` 里，
 // overlay 槽的贡献全挂上）。钉住四件事：
-// 1. **取数通道的探测是注册的前提**：探测通过才十二次 `slots.inject`（槽位名、插件专属 id、order、
+// 1. **取数通道的探测是注册的前提**：探测通过才九次 `slots.inject`（槽位名、插件专属 id、order、
 //    以及 `main` 的 key 与 `sidebar.panellist` 的 id 同字）；探测不过 ⇒ 零注册、零抛错、`apply` 正常返回；
 // 2. **deps 装配**：HTTP 回的是我们的信封（`{ ok: true, value }` / `{ ok: false, error }`，与官方
 //    unary 面同形），浏览器半把它解析成 `RemoteOutcome`；《remote.test.ts》钉形状，这里钉**端到端的
@@ -48,8 +48,6 @@ const LEADING_SLOT = 'sidebar.session.row.leading'
 const ROW_ACTION_SLOT = 'sidebar.workspaces.session.row.action'
 const OVERLAY_SLOT = 'shell.overlay'
 const PANEL_SLOT = 'sidebar.panellist'
-/** 宿主「更多」菜单的扩展槽：已折叠面板的还原入口直接列在这里（ADR-0097 修订）。 */
-const PANEL_ACTIONS_SLOT = 'sidebar.panellist.actions'
 const MAIN_SLOT = 'main'
 /** 面板 id 与 `main` 的 key 是**同一个字**（官方：list id 寻址同 id 的中央面板）。 */
 const PANEL_ID = 'dsh-session-toolkit.recycle-bin'
@@ -400,7 +398,6 @@ describe('apply 的装配面', () => {
       OVERLAY_SLOT,
       PANEL_SLOT,
       MAIN_SLOT,
-      PANEL_ACTIONS_SLOT,
     ])
     expect(registered.map((row) => row.id)).toEqual([
       'dsh-session-toolkit.delete',
@@ -412,7 +409,6 @@ describe('apply 的装配面', () => {
       'dsh-session-toolkit.batch-bar',
       PANEL_ID,
       undefined,
-      'dsh-session-toolkit.collapsed-panels',
     ])
     // 一对座位：`sidebar.panellist` 的 id 与 `main` 的 key 必须同字（官方 selectPanel 按 id
     // 去 main 里找占用者，找不着就抛）。
@@ -536,7 +532,6 @@ describe('apply 的装配面', () => {
         OVERLAY_SLOT,
         PANEL_SLOT,
         MAIN_SLOT,
-        PANEL_ACTIONS_SLOT,
       ])
       expect(registered.filter((row) => row.name === MENU_SLOT)).toHaveLength(2)
       expect(warn).toHaveBeenCalled()

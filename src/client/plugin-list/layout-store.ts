@@ -2,8 +2,8 @@
  * 侧边栏布局的读写与状态机——设置持久化的**唯一**集中点（用户要求「配置读写代码集中在独立模块」）。
  *
  * 分工：本模块只认「通道 + 面板清单 + 落地回调」，不认 DOM 也不认 React；`layout-dom.ts` 负责落地，
- * `layout-dom.ts` 的行内动作与 `collapsed-menu.tsx` 的「更多」菜单项负责呈现，`install.ts` 把三者接起来。换通道（或换一条测试假件）
- * 只改这一处，这也是「配置读写集中、便于测试」的落点。
+ * `install.ts` 把宿主 DOM 事件接回这里的动作。换通道（或换一条测试假件）只改这一处，这也是
+ * 「配置读写集中、便于测试」的落点。
  *
  * 写盘策略：**先乐观上屏、再落库**——拖动与收起之后界面立刻是新样子（验收 3/4/5/6），写失败只挂
  * 一条提示，不回滚用户刚做的操作（回滚会让界面在「已生效」与「没保存」之间闪一下，更糟）。
@@ -57,8 +57,8 @@ export interface SidebarLayoutController {
   resync(): void
   /** 拖动 / 箭头：把主列表里第 `from` 个可见入口移到第 `to` 个（折叠项不参与）并立即写盘。 */
   move(from: number, to: number): void
-  /** 收起或展开一个入口（按 id）并立即写盘。 */
-  toggle(id: string): void
+  /** 收起或展开一个入口（按 id）并立即写盘；宿主固定按钮回传的目标状态走这里。 */
+  setCollapsed(id: string, collapsed: boolean): void
   /** 清掉两格设置，回到宿主当前排布。 */
   reset(): void
 }
@@ -148,64 +148,14 @@ export function createLayoutController(deps: SidebarLayoutDeps): SidebarLayoutCo
       if (order === layout.order) return
       commit({ order, collapsed: layout.collapsed })
     },
-    toggle(id: string): void {
+    setCollapsed(id: string, collapsed: boolean): void {
       const panels = deps.panels()
       const layout = normalizeSidebarLayout(panels, saved)
+      if (layout.collapsed.includes(id) === collapsed) return
       commit({ order: layout.order, collapsed: toggleSidebarCollapsed(layout.collapsed, id) })
     },
     reset(): void {
       commit(EMPTY_SIDEBAR_LAYOUT)
     },
   }
-}
-
-/**
- * 安装点要看到**同一个**控制器：宿主各槽位是独立的 React 树，跨槽位共享只能靠实例
- * （与 `scene.ts` 同一条理由）。卸载时清空，避免 HMR 换代后动作落到死实例。
- */
-let installed: SidebarLayoutController | null = null
-let installedState: SidebarLayoutState | null = null
-let stopInstalledStore: (() => void) | null = null
-const installedListeners = new Set<() => void>()
-
-function notifyInstalled(): void {
-  for (const listener of [...installedListeners]) listener()
-}
-
-export function installLayoutController(controller: SidebarLayoutController): void {
-  if (installed === controller) return
-  stopInstalledStore?.()
-  installed = controller
-  installedState = controller.store.get()
-  stopInstalledStore = controller.store.subscribe(() => {
-    installedState = controller.store.get()
-    notifyInstalled()
-  })
-  notifyInstalled()
-}
-
-export function releaseLayoutController(controller: SidebarLayoutController): void {
-  if (installed !== controller) return
-  stopInstalledStore?.()
-  stopInstalledStore = null
-  installed = null
-  installedState = null
-  notifyInstalled()
-}
-
-/** 宿主「更多」菜单那一格的快照：未安装时为 `null`，安装期间跟随控制器 store。 */
-export function getInstalledSidebarLayoutState(): SidebarLayoutState | null {
-  return installedState
-}
-
-export function subscribeInstalledSidebarLayoutState(listener: () => void): () => void {
-  installedListeners.add(listener)
-  return () => {
-    installedListeners.delete(listener)
-  }
-}
-
-/** 「更多」菜单项点一下还原：动作回到同一个控制器（同一条先上屏再写盘路径）。 */
-export function restoreSidebarPanel(id: string): void {
-  installed?.toggle(id)
 }
