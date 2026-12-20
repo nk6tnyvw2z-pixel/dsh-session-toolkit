@@ -1,6 +1,7 @@
 {
   "name": "@jamesguooo/dsh-session-toolkit",
   "version": "1.1.0",
+  "packageManager": "pnpm@11.28.5",
   "description": "DeepSeek Harness 的两个侧栏工具：会话回收站（可恢复的移入回收站 + 二次确认的彻底删除），与插件列表整理（调整侧栏插件顺序、收起面板，立即生效并持久化）",
   "type": "module",
   "main": "lib/index.js",
