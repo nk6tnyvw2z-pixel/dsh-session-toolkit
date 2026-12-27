@@ -40,7 +40,7 @@ const manifest = JSON.parse(
 }
 
 /** 本插件真跑过的宿主代次（桌面真机，或隔离 home 的 Web 真机）。新增一代先在这里落账，再同步 dshReleases。 */
-const TESTED_HOST_GENERATIONS = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.1']
+const TESTED_HOST_GENERATIONS = ['0.2.0-rc.2', '0.2.1-rc.1', '0.2.1-rc.2', '0.2.1-rc.3', '0.2.1-rc.5', '0.2.2-rc.1', '0.2.2-rc.2', '0.2.2-rc.3', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.1', '0.4.0-rc.1']
 
 /** 本插件的**支持地板**：`engines.dsh` 的下界就是它，取第一代真机跑过的宿主。
  *  `0.1.7-rc.2` 只是历史事实——它曾是 **CLI 台架**读出的「槽位与服务齐全的最低代次」，
@@ -50,7 +50,7 @@ const SUPPORTED_FLOOR = '0.2.0-rc.2'
 
 /** 宿主要求的唯一声明处。天花板是下一条线的起点——`<0.4.0-0` 才能连 0.4.0 的预发布
  *  一起挡在外面（`<0.4.0` 挡不住）。0.3.0 线已进真机名单，所以上限随之下移一条线。 */
-const HOST_ENGINE_RANGE = '>=0.2.0-rc.2 <0.4.0-0'
+const HOST_ENGINE_RANGE = '>=0.2.0-rc.2 <0.5.0-0'
 
 /** 从 app.asar 抽出的宿主冻结平台模块表原文——**9 个键**，不是 312 个包名的并集。
  *  这里与 `tsdown.config.ts` 的 `PLATFORM_MODULES` 各自独立记录同一事实：
@@ -145,8 +145,8 @@ describe('宿主要求声明与浏览器半声明', () => {
         `${generation} 是实测代次，必须落在 engines.dsh 窗口内`,
       ).toBe(true)
     }
-    // 天花板必须是下一条线的起点：`<0.4.0` 在宿主的 includePrerelease 语义下会放行 0.4.0-alpha.1
-    expect(semver.satisfies('0.4.0-alpha.1', HOST_ENGINE_RANGE, { includePrerelease: true })).toBe(false)
+    // 天花板必须是下一条线的起点：`<0.5.0` 在宿主的 includePrerelease 语义下会放行 0.5.0-alpha.1
+    expect(semver.satisfies('0.5.0-alpha.1', HOST_ENGINE_RANGE, { includePrerelease: true })).toBe(false)
     // dsh-market 的 manifestFacts 把超过 256 字符的范围整条当不存在——越界就会在市场里变成"未声明"
     expect(HOST_ENGINE_RANGE.length).toBeLessThanOrEqual(256)
     expect(manifest.dsh).not.toHaveProperty('engines')

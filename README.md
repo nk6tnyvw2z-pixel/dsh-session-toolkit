@@ -3,7 +3,7 @@
 [![CI](https://github.com/nk6tnyvw2z-pixel/dsh-session-toolkit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/nk6tnyvw2z-pixel/dsh-session-toolkit/actions/workflows/ci.yml)
 [![npm version](https://img.shields.io/npm/v/@jamesguooo/dsh-session-toolkit.svg)](https://www.npmjs.com/package/@jamesguooo/dsh-session-toolkit)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
-[![Tested with DSH 0.2.0-rc.2 … 0.3.0-rc.1](https://img.shields.io/badge/DSH-0.2.0--rc.2%20%E2%80%A6%200.3.0--rc.1-brightgreen)](#兼容性)
+[![Tested with DSH 0.2.0-rc.2 … 0.4.0-rc.1](https://img.shields.io/badge/DSH-0.2.0--rc.2%20%E2%80%A6%200.4.0--rc.1-brightgreen)](#兼容性)
 
 > **DeepSeek Harness（DSH）的「会话&插件管家」** —— 管会话，也管插件。会话这半：DSH 原生只有「归档」没有删除，本插件补上「移入回收站」，随时还原，彻底删除是另一件显式动作。插件这半：侧栏悬停出现「插件列表整理」，拖动手柄调整插件顺序、点宿主自带的取消固定折叠进「更多」，改完立刻上屏，重启后保持。数据全在本机。
 
@@ -45,8 +45,8 @@ dsh plugin --profile <profile> add @jamesguooo/dsh-session-toolkit
 
 ## 兼容性
 
-- **装得上**：由 `package.json` 的 `engines.dsh` 表达，窗口是 **`>=0.2.0-rc.2 <0.4.0-0`**（预发布版本参与匹配）；窗口外没有支持面。`0.1.x` 不在支持面内——`0.2.1-alpha.4` 之前的宿主安装器不读 `engines.dsh`，旧宿主上仍可能装得上，但没有任何行为承诺（ADR-0046）。
-- **真跑过**：真机实测名单是 **DSH 0.2.0-rc.2、0.2.1-rc.1、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.1**（前九代为桌面真机；`0.2.3-alpha.4` 与 `0.3.0-rc.1` 为隔离 home 的 Web 真机：页面加载、两个侧栏入口挂载、通道 ping、控制台零 error/warn）；窗口内其他版本没实测过。
+- **装得上**：由 `package.json` 的 `engines.dsh` 表达，窗口是 **`>=0.2.0-rc.2 <0.5.0-0`**（预发布版本参与匹配）；窗口外没有支持面。`0.1.x` 不在支持面内——`0.2.1-alpha.4` 之前的宿主安装器不读 `engines.dsh`，旧宿主上仍可能装得上，但没有任何行为承诺（ADR-0046）。
+- **真跑过**：真机实测名单是 **DSH 0.2.0-rc.2、0.2.1-rc.1、0.2.1-rc.2、0.2.1-rc.3、0.2.1-rc.5、0.2.2-rc.1、0.2.2-rc.2、0.2.2-rc.3、0.2.2-rc.5、0.2.3-alpha.4、0.3.0-rc.1、0.4.0-rc.1**（前九代为桌面真机；`0.2.3-alpha.4`、`0.3.0-rc.1` 与 `0.4.0-rc.1` 为隔离 home 的 Web 真机：页面加载、两个侧栏入口挂载、通道 ping、控制台零 error/warn）；窗口内其他版本没实测过。
 - **多 Peer 部署**：接口的 owner 校验（非 owner 回 403）自 `0.2.1-alpha.3` 起才有；要跑多 Peer，优先选名单里 `0.2.1-rc.1` 起的实测代次。
 
 ## 使用指南

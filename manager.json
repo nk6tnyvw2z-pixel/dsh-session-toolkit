@@ -1,6 +1,6 @@
 {
   "name": "@jamesguooo/dsh-session-toolkit",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "owner": "nk6tnyvw2z-pixel",
   "url": "https://github.com/nk6tnyvw2z-pixel/dsh-session-toolkit",
   "page": "https://github.com/nk6tnyvw2z-pixel/dsh-session-toolkit#readme",
@@ -10,7 +10,7 @@
     "en": "Two sidebar tools: move a session to Trash from its row menu (restorable) and permanently delete it only after an explicit confirmation, plus the plugin list organizer that reorders and collapses sidebar panels — applied instantly and remembered across restarts. All data stays on this machine."
   },
   "npm": "@jamesguooo/dsh-session-toolkit",
-  "versionDsh": ">=0.2.0-rc.2 <0.4.0-0",
+  "versionDsh": ">=0.2.0-rc.2 <0.5.0-0",
   "license": "Apache-2.0",
   "capabilities": ["fs-read", "fs-write"],
   "capabilityRedLines": [
